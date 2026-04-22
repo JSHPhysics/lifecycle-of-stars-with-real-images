@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Conceptual illustration. Black dwarfs are theoretical - no real image exists, because the universe isn't old enough for any white dwarf to have cooled into one. -->
+<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <radialGradient id="bd1body" cx="42%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#3a2820"/>
+      <stop offset="50%" stop-color="#1a1010"/>
+      <stop offset="100%" stop-color="#050204"/>
+    </radialGradient>
+    <radialGradient id="bd1glow" cx="50%" cy="50%" r="35%">
+      <stop offset="60%" stop-color="#5a2010" stop-opacity="0"/>
+      <stop offset="78%" stop-color="#7a2818" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#3a0808" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="600" fill="#020104"/>
+  <!-- sparse tiny stars -->
+  <g fill="#ffffff">
+    <circle cx="90" cy="50" r="0.8" opacity="0.6"/>
+    <circle cx="160" cy="120" r="1.0" opacity="0.8"/>
+    <circle cx="240" cy="75" r="0.6" opacity="0.5"/>
+    <circle cx="620" cy="90" r="1.1" opacity="0.7"/>
+    <circle cx="700" cy="180" r="0.7" opacity="0.6"/>
+    <circle cx="760" cy="310" r="0.9" opacity="0.8"/>
+    <circle cx="55" cy="380" r="0.8" opacity="0.55"/>
+    <circle cx="130" cy="470" r="1.0" opacity="0.7"/>
+    <circle cx="310" cy="520" r="0.6" opacity="0.5"/>
+    <circle cx="510" cy="540" r="0.8" opacity="0.6"/>
+    <circle cx="680" cy="470" r="0.7" opacity="0.55"/>
+    <circle cx="740" cy="540" r="1.0" opacity="0.7"/>
+    <circle cx="20" cy="260" r="0.7" opacity="0.5"/>
+    <circle cx="780" cy="420" r="0.8" opacity="0.6"/>
+    <circle cx="420" cy="40" r="0.9" opacity="0.65"/>
+    <circle cx="540" cy="70" r="0.5" opacity="0.45"/>
+  </g>
+  <circle cx="400" cy="300" r="150" fill="url(#bd1glow)"/>
+  <circle cx="400" cy="300" r="90" fill="url(#bd1body)"/>
+</svg>
