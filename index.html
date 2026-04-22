@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stellar Life Cycle — Flowchart Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..900,0..100&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================
+   THEMES
+   ============================================ */
+body[data-theme="astrograph"] {
+  --bg: #0c1226;
+  --bg-2: #141a35;
+  --surface: #1a2042;
+  --surface-2: #232a55;
+  --text: #f0e9d8;
+  --muted: #8a93b8;
+  --accent: #e6b366;
+  --accent-2: #ffd591;
+  --border: rgba(230, 179, 102, 0.22);
+  --border-strong: rgba(230, 179, 102, 0.45);
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  --connector: #6c78a8;
+  --grain-opacity: 0.04;
+}
+body[data-theme="heliograph"] {
+  --bg: #f3ecd9;
+  --bg-2: #e8dfc6;
+  --surface: #fffaef;
+  --surface-2: #f1e9d2;
+  --text: #2a1f12;
+  --muted: #7a6c52;
+  --accent: #b34a1a;
+  --accent-2: #d96d2e;
+  --border: rgba(120, 80, 40, 0.22);
+  --border-strong: rgba(120, 80, 40, 0.45);
+  --shadow: 0 6px 22px rgba(120, 80, 40, 0.14);
+  --connector: #a89270;
+  --grain-opacity: 0.06;
+}
+body[data-theme="spectrum"] {
+  --bg: #0a0612;
+  --bg-2: #150a26;
+  --surface: #1d1130;
+  --surface-2: #2a1947;
+  --text: #f0e6ff;
+  --muted: #a08bc4;
+  --accent: #ff5cb8;
+  --accent-2: #5cf0ff;
+  --border: rgba(255, 92, 184, 0.30);
+  --border-strong: rgba(255, 92, 184, 0.55);
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+  --connector: #7a4ab0;
+  --grain-opacity: 0.05;
+}
+
+/* ============================================
+   RESET
+   ============================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Lora', 'Georgia', serif;
+  font-size: 16px;
+  line-height: 1.55;
+  min-height: 100vh;
+  transition: background 0.5s ease, color 0.5s ease;
+  overflow-x: hidden;
+  /* Kill the default blue flash iOS draws over tapped elements - we
+     provide our own :active feedback below. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* All clickable UI: skip the 300ms click delay and disable accidental
+   text selection / callouts from long-press on iOS/Android. */
+button, .name-input, [contenteditable="true"] {
+  touch-action: manipulation;
+}
+button { -webkit-user-select: none; user-select: none; }
+
+/* atmospheric backdrop */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, var(--bg-2), transparent 70%),
+    radial-gradient(ellipse 60% 80% at 100% 100%, var(--bg-2), transparent 60%);
+  z-index: -2;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='200' height='200' filter='url(%23n)' opacity='0.5'/></svg>");
+  opacity: var(--grain-opacity);
+  z-index: -1;
+  pointer-events: none;
+  mix-blend-mode: overlay;
+}
+
+/* ============================================
+   TOPBAR
+   ============================================ */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  padding: 18px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.brand-mark {
+  font-family: 'Fraunces', serif;
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  font-variation-settings: "opsz" 144, "SOFT" 80;
+  color: var(--text);
+}
+.brand-mark em {
+  font-style: italic;
+  color: var(--accent);
+  font-weight: 300;
+}
+.brand-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-left: 1px solid var(--border-strong);
+  padding-left: 14px;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.name-input {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 11px 14px;
+  font-family: 'Lora', serif;
+  /* 16px minimum to stop iOS Safari auto-zooming on focus. */
+  font-size: 16px;
+  border-radius: 4px;
+  width: 200px;
+  min-height: 44px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.name-input::placeholder { color: var(--muted); font-style: italic; }
+.name-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.theme-picker {
+  display: flex;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 3px;
+  background: var(--surface);
+}
+.theme-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  /* Tap target: 14px vertical + 10px line-height + padding = 44px+ tall. */
+  padding: 14px 16px;
+  min-height: 44px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: all 0.25s;
+  font-weight: 500;
+}
+@media (hover: hover) {
+  .theme-btn:hover { color: var(--text); }
+}
+.theme-btn:active { transform: scale(0.97); }
+.theme-btn.active {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.print-btn {
+  background: var(--text);
+  color: var(--bg);
+  border: none;
+  padding: 15px 22px;
+  min-height: 44px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 4px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+@media (hover: hover) {
+  .print-btn:hover {
+    background: var(--accent);
+    transform: translateY(-1px);
+  }
+}
+.print-btn:active { transform: translateY(0) scale(0.98); background: var(--accent); }
+
+/* ============================================
+   POSTER
+   ============================================ */
+.poster {
+  max-width: 1180px;
+  margin: 36px auto;
+  padding: 48px 48px 64px;
+  position: relative;
+}
+
+.poster-header {
+  text-align: center;
+  margin-bottom: 56px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+.poster-header::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80px;
+  height: 1px;
+  background: var(--accent);
+}
+
+.poster-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+.poster-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 300;
+  font-size: 64px;
+  letter-spacing: -0.025em;
+  line-height: 1.0;
+  font-variation-settings: "opsz" 144, "SOFT" 100;
+}
+.poster-title em {
+  font-style: italic;
+  color: var(--accent);
+  font-weight: 400;
+}
+
+.poster-subtitle {
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 20px;
+  color: var(--muted);
+  margin-top: 14px;
+  font-weight: 300;
+}
+
+.poster-author {
+  margin-top: 20px;
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 18px;
+  color: var(--text);
+  min-height: 1.4em;
+  letter-spacing: 0.01em;
+}
+.poster-author:empty::before {
+  content: 'by —';
+  color: var(--muted);
+}
+.poster-author:not(:empty)::before {
+  content: 'by ';
+  color: var(--muted);
+  font-style: normal;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  margin-right: 6px;
+}
+
+/* ============================================
+   STAGE CARD
+   ============================================ */
+.stage {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 22px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+  transition: border-color 0.25s, transform 0.25s;
+}
+@media (hover: hover) {
+  .stage:hover { border-color: var(--border-strong); }
+}
+
+.stage-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.stage-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.stage-number {
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 400;
+}
+
+.stage-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 400;
+  font-size: 30px;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  font-variation-settings: "opsz" 96, "SOFT" 60;
+  color: var(--text);
+  margin-top: -4px;
+}
+
+.stage-image {
+  aspect-ratio: 1.2 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--surface-2) 100%, transparent), var(--surface) 70%);
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+}
+.stage-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Small caption under each stage image - tells the student exactly what
+   they're looking at, including source + year, so there's no ambiguity
+   about e.g. whether a "remnant" image really does show a supernova. */
+.stage-image-caption {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.4;
+  padding: 2px 4px;
+  margin-top: -4px;
+}
+
+.image-picker {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  padding: 6px;
+  background: var(--bg-2);
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+.image-picker button {
+  /* 48x48 - comfortably above Apple's 44px minimum tap target,
+     and thumb-friendly on phones. */
+  width: 48px; height: 48px;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  padding: 2px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+  overflow: hidden;
+}
+@media (hover: hover) {
+  .image-picker button:hover { transform: scale(1.05); border-color: var(--border-strong); }
+}
+.image-picker button:active { transform: scale(0.95); }
+.image-picker button.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.image-picker button img { width: 100%; height: 100%; object-fit: cover; border-radius: 2px; display: block; }
+
+.stage-desc-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stage-desc {
+  flex: 1;
+  min-height: 96px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 11px 13px;
+  font-family: 'Lora', serif;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text);
+  outline: none;
+  cursor: text;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+/* On touch devices, bump editable text to 16px so iOS Safari does NOT
+   zoom into the field on focus (iOS only zooms when input font < 16px). */
+@media (hover: none) and (pointer: coarse) {
+  .stage-desc { font-size: 16px; min-height: 110px; }
+}
+.stage-desc:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.stage-desc:empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  font-style: italic;
+  pointer-events: none;
+}
+
+/* ============================================
+   TRANSITION (the "why" between stages)
+   ============================================ */
+.transition {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+  position: relative;
+}
+.transition-line {
+  width: 2px;
+  height: 16px;
+  background: var(--connector);
+  opacity: 0.55;
+}
+.transition-text {
+  max-width: 320px;
+  width: 100%;
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  border-radius: 6px;
+  padding: 9px 14px;
+  font-family: 'Lora', serif;
+  font-style: italic;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text);
+  text-align: center;
+  outline: none;
+  cursor: text;
+  min-height: 44px;
+  transition: all 0.2s;
+}
+@media (hover: none) and (pointer: coarse) {
+  .transition-text { font-size: 16px; min-height: 52px; padding: 12px 14px; }
+}
+.transition-text:focus {
+  border-style: solid;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.transition-text:empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  font-style: italic;
+}
+.transition-arrow {
+  font-family: 'Fraunces', serif;
+  font-size: 22px;
+  color: var(--connector);
+  line-height: 1;
+  margin-top: -2px;
+}
+
+/* ============================================
+   LAYOUT — common path
+   ============================================ */
+.common-path {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 420px;
+  margin: 0 auto;
+}
+.common-path .stage { width: 100%; }
+.common-path .transition { width: 100%; }
+
+/* ============================================
+   BRANCH DIVIDER
+   ============================================ */
+.branch-divider {
+  margin: 32px auto 24px;
+  text-align: center;
+  padding: 24px 32px;
+  border-top: 1px dashed var(--border-strong);
+  border-bottom: 1px dashed var(--border-strong);
+  max-width: 720px;
+  position: relative;
+}
+.branch-divider::before,
+.branch-divider::after {
+  content: '✦';
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: var(--accent);
+  background: var(--bg);
+  padding: 0 10px;
+}
+.branch-divider::before { left: -8px; }
+.branch-divider::after { right: -8px; }
+.branch-divider .label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.branch-divider .text {
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 26px;
+  margin-top: 8px;
+  color: var(--text);
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  font-variation-settings: "opsz" 96, "SOFT" 100;
+}
+.branch-divider .text strong {
+  color: var(--accent);
+  font-weight: 400;
+}
+
+/* ============================================
+   BRANCHES (low-mass / high-mass)
+   ============================================ */
+.branches {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px;
+  margin-top: 28px;
+  align-items: start;
+}
+.branch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.branch-header {
+  text-align: center;
+  margin-bottom: 18px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  width: 100%;
+}
+.branch-header .label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.branch-header .text {
+  font-family: 'Fraunces', serif;
+  font-size: 22px;
+  font-style: italic;
+  color: var(--accent);
+  margin-top: 4px;
+  letter-spacing: -0.01em;
+}
+.branch-header .submeta {
+  font-family: 'Lora', serif;
+  font-size: 12px;
+  color: var(--muted);
+  font-style: italic;
+  margin-top: 2px;
+}
+.branch .stage { width: 100%; }
+.branch .transition { width: 100%; }
+
+/* ============================================
+   OUTCOMES (neutron star / black hole side-by-side)
+   ============================================ */
+.outcomes-split {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.outcomes-split-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  align-items: start;
+}
+.outcomes-split-row .outcome-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.outcomes-split-row .stage { padding: 16px; }
+.outcomes-split-row .stage-title { font-size: 22px; }
+.outcomes-split-row .stage-desc { min-height: 70px; font-size: 12.5px; }
+.outcomes-split-row .stage-image { aspect-ratio: 1.2 / 1; }
+.outcomes-split-row .transition-text { max-width: 100%; font-size: 11.5px; padding: 7px 10px; min-height: 36px; }
+
+/* ============================================
+   FOOTER
+   ============================================ */
+.poster-footer {
+  margin-top: 56px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.poster-footer span { color: var(--accent); }
+
+/* ============================================
+   PRINT
+   ============================================ */
+@media print {
+  /* Fallback page size; the real size (matching the content) is injected
+     at print-time by sizePrintPageToContent() so OneNote gets one smooth
+     canvas instead of a multi-page PDF with gaps. */
+  @page { size: auto; margin: 8mm; }
+  body { background: white !important; color: #1a1a1a !important; }
+  body::before, body::after { display: none !important; }
+  .topbar { display: none !important; }
+  .poster {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+  /* Pin print to the designed desktop width (1180px = ~312mm @ 96dpi).
+     Combined with the dynamic @page rule, this gives every student the
+     same two-column branched layout in their PDF, whether they clicked
+     Print on a 4K monitor or a phone. */
+  .poster { width: 1180px !important; max-width: 1180px !important; }
+  .branches { grid-template-columns: 1fr 1fr !important; }
+  .outcomes-split-row { grid-template-columns: 1fr 1fr !important; }
+  /* No page breaks expected, but belt-and-braces: prevent a stage card
+     from ever being split mid-card if the browser does overflow to a 2nd page. */
+  .stage, .transition, .branch-divider { break-inside: avoid; page-break-inside: avoid; }
+  .poster-title, .stage-title, .branch-divider .text, .branch-header .text {
+    color: #1a1a1a !important;
+  }
+  .poster-title em, .branch-divider .text strong {
+    color: #b34a1a !important;
+  }
+  .stage {
+    background: white !important;
+    box-shadow: none !important;
+    border: 1px solid #888 !important;
+  }
+  .stage-desc, .transition-text {
+    background: white !important;
+    border-color: #bbb !important;
+    color: #1a1a1a !important;
+    box-shadow: none !important;
+  }
+  .stage-desc:empty::before,
+  .transition-text:empty::before {
+    content: '' !important;
+  }
+  .branch-header { background: #fafafa !important; border-color: #888 !important; }
+  .branch-header .text { color: #b34a1a !important; }
+  .branch-divider { border-color: #888 !important; }
+  .branch-divider::before, .branch-divider::after { background: white !important; color: #b34a1a !important; }
+  .image-picker { display: none !important; }
+  .stage-desc-label { color: #555 !important; }
+  .poster-eyebrow, .poster-subtitle, .poster-footer, .poster-author::before {
+    color: #555 !important;
+  }
+  .poster-author { color: #1a1a1a !important; }
+  .stage-tag, .branch-header .label, .branch-header .submeta, .branch-divider .label,
+  .stage-image-caption {
+    color: #555 !important;
+  }
+  .stage-image {
+    background: #f7f7f7 !important;
+    border: 1px solid #ddd !important;
+  }
+  .transition-line { background: #888 !important; opacity: 1 !important; }
+  .transition-arrow { color: #555 !important; }
+  .stage-number { color: #b34a1a !important; }
+}
+
+/* ============================================
+   MEASURING-FOR-PRINT
+   Temporarily applied to <body> while sizePrintPageToContent()
+   measures the poster. Mirrors the print layout so the measured
+   height matches the actual PDF, regardless of screen width.
+   ============================================ */
+body.measuring-for-print .poster { width: 1180px !important; max-width: 1180px !important; }
+body.measuring-for-print .branches { grid-template-columns: 1fr 1fr !important; }
+body.measuring-for-print .outcomes-split-row { grid-template-columns: 1fr 1fr !important; }
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width: 820px) {
+  .branches { grid-template-columns: 1fr; gap: 24px; }
+  .poster { padding: 32px 20px; }
+  .poster-title { font-size: 42px; }
+  .poster-header { margin-bottom: 36px; }
+  .topbar { padding: 14px 16px; }
+  .controls { width: 100%; }
+  .name-input { flex: 1; min-width: 140px; }
+  .branch-divider .text { font-size: 20px; }
+}
+@media (max-width: 480px) {
+  .outcomes-split-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body data-theme="astrograph">
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">Stellar <em>Life Cycle</em></span>
+    <span class="brand-tag">Edexcel GCSE Physics</span>
+  </div>
+  <div class="controls">
+    <input class="name-input" id="studentName" placeholder="Your name" autocomplete="off" maxlength="60">
+    <div class="theme-picker" role="tablist">
+      <button class="theme-btn active" data-theme="astrograph">Astrograph</button>
+      <button class="theme-btn" data-theme="heliograph">Heliograph</button>
+      <button class="theme-btn" data-theme="spectrum">Spectrum</button>
+    </div>
+    <button class="print-btn" id="printBtn">Print / PDF</button>
+  </div>
+</header>
+
+<main class="poster" id="poster">
+  <header class="poster-header">
+    <div class="poster-eyebrow">Topic 8 · Astronomy</div>
+    <h1 class="poster-title">The <em>Life Cycle</em> of a Star</h1>
+    <div class="poster-subtitle">From a cloud of dust to a stellar remnant</div>
+    <div class="poster-author" id="posterAuthor"></div>
+  </header>
+
+  <div class="common-path" id="commonPath"></div>
+
+  <div class="branch-divider">
+    <div class="label">Branch Point</div>
+    <div class="text">The <strong>mass</strong> of the star determines its fate</div>
+  </div>
+
+  <div class="branches" id="branches"></div>
+
+  <footer class="poster-footer">
+    <div>A star is born <span>✦</span> A star evolves <span>✦</span> A star dies</div>
+    <div style="margin-top: 6px; font-size: 9px; opacity: 0.7;">Imagery: NASA · ESA · CSA · STScI · JWST · Hubble · Event Horizon Telescope · ESO · ALMA · Chandra X-ray Observatory</div>
+  </footer>
+</main>
+
+<script>
+/* ============================================================
+   IMAGE HELPERS
+   Each function returns an <img> (or <img src=.svg> for the
+   theoretical black-dwarf stage). Images live in ./images/ and
+   are described in IMAGE_CREDITS.md.
+   ============================================================ */
+
+const imgNebula1         = () => `<img src="images/nebula-1.webp" alt="Pillars of Creation in the Eagle Nebula (NASA/ESA/CSA JWST NIRCam, 2022)" />`;
+const imgNebula2         = () => `<img src="images/nebula-2.webp" alt="Cosmic Cliffs in the Carina Nebula (NASA/ESA/CSA JWST NIRCam, 2022)" />`;
+
+const imgProtostar1      = () => `<img src="images/protostar-1.webp" alt="HL Tau protoplanetary disc (ALMA, ESO/NAOJ/NRAO, 2014)" />`;
+const imgProtostar2      = () => `<img src="images/protostar-2.webp" alt="Artist's impression of a young star surrounded by a protoplanetary disc (ESO/L. Calcada, 2014)" />`;
+
+const imgMainSequence1   = () => `<img src="images/main_sequence-1.webp" alt="The Sun imaged by NASA's Solar Dynamics Observatory (AIA full-disc, 2010)" />`;
+const imgMainSequence2   = () => `<img src="images/main_sequence-2.webp" alt="Artist's impression of a luminous blue variable (massive hot star), ESO/L. Calcada, 2020" />`;
+
+const imgRedGiant1       = () => `<img src="images/red_giant-1.webp" alt="Spiral of gas around red giant R Sculptoris (ALMA, ESO, 2012)" />`;
+const imgRedGiant2       = () => `<img src="images/red_giant-2.webp" alt="The Mira binary - red giant Mira A with its companion Mira B (ALMA, ESO, 2014)" />`;
+
+const imgRedSupergiant1  = () => `<img src="images/red_supergiant-1.webp" alt="Betelgeuse during the Great Dimming, direct-imaging with ESO VLT/SPHERE (2019-2020)" />`;
+const imgRedSupergiant2  = () => `<img src="images/red_supergiant-2.webp" alt="Artist's impression of the red supergiant star Antares (ESO/M. Kornmesser, 2017)" />`;
+
+const imgSupernova1      = () => `<img src="images/supernova-1.webp" alt="Supernova 1994D (lower-left bright dot) in galaxy NGC 4526 (NASA, ESA, Hubble)" />`;
+const imgSupernova2      = () => `<img src="images/supernova-2.webp" alt="Cassiopeia A - the ~340-year-old remnant of a supernova explosion (NASA, ESA, Hubble, 2006)" />`;
+
+const imgWhiteDwarf1     = () => `<img src="images/white_dwarf-1.webp" alt="White dwarf stars identified in globular cluster M4 (NASA, ESA, Hubble, 2002)" />`;
+const imgWhiteDwarf2     = () => `<img src="images/white_dwarf-2.webp" alt="Artist's impression of a white dwarf surrounded by rocky debris (NASA, ESA, Hubble, 2025)" />`;
+
+// Black dwarfs are theoretical - no white dwarf has yet had time to cool into one,
+// so both variants are conceptual illustrations (locally-hosted SVG).
+const imgBlackDwarf1     = () => `<img src="images/black_dwarf-1.svg" alt="Conceptual illustration of a black dwarf - a theoretical, fully-cooled stellar remnant" />`;
+const imgBlackDwarf2     = () => `<img src="images/black_dwarf-2.svg" alt="Conceptual illustration of a cold, dark stellar remnant (black dwarf)" />`;
+
+const imgNeutronStar1    = () => `<img src="images/neutron_star-1.webp" alt="The Vela Pulsar and its wind nebula (NASA/CXC, Chandra X-ray Observatory, 2013)" />`;
+const imgNeutronStar2    = () => `<img src="images/neutron_star-2.webp" alt="Artist's impression of pulsar wind from a rapidly-spinning neutron star (NASA/ESA Hubble, 2018)" />`;
+
+const imgBlackHole1      = () => `<img src="images/black_hole-1.webp" alt="M87* - the first direct image of a supermassive black hole (Event Horizon Telescope, 2019)" />`;
+const imgBlackHole2      = () => `<img src="images/black_hole-2.webp" alt="Sagittarius A* - the supermassive black hole at the centre of the Milky Way (Event Horizon Telescope, 2022)" />`;
+
+
+/* ============================================================
+   STAGE METADATA
+   ============================================================ */
+const STAGES = {
+  nebula: {
+    title: 'Nebula',
+    tag: 'Stage 01',
+    placeholder: 'A cloud of dust and gas in space — describe what it is and what it contains…',
+    variants: [
+      { render: imgNebula1, caption: 'Pillars of Creation · JWST NIRCam, 2022' },
+      { render: imgNebula2, caption: 'Cosmic Cliffs, Carina Nebula · JWST NIRCam, 2022' }
+    ]
+  },
+  protostar: {
+    title: 'Protostar',
+    tag: 'Stage 02',
+    placeholder: 'A dense, hot ball forming inside the cloud — what is happening to the gas here?',
+    variants: [
+      { render: imgProtostar1, caption: 'HL Tau protoplanetary disc · ALMA, 2014' },
+      { render: imgProtostar2, caption: 'Young star with disc (artist’s impression) · ESO, 2014' }
+    ]
+  },
+  main_sequence: {
+    title: 'Main Sequence Star',
+    tag: 'Stage 03',
+    placeholder: 'A stable star — what reaction is taking place in its core, and what forces are balanced?',
+    variants: [
+      { render: imgMainSequence1, caption: 'The Sun · NASA SDO full-disc, 2010' },
+      { render: imgMainSequence2, caption: 'Luminous blue variable (artist’s impression) · ESO, 2020' }
+    ]
+  },
+  red_giant: {
+    title: 'Red Giant',
+    tag: 'Stage 04 · Low mass',
+    placeholder: 'The star has expanded and cooled — what is happening in the core and outer layers?',
+    variants: [
+      { render: imgRedGiant1, caption: 'R Sculptoris spiral · ALMA, 2012' },
+      { render: imgRedGiant2, caption: 'Mira binary (A+B) · ALMA, 2014' }
+    ]
+  },
+  red_supergiant: {
+    title: 'Red Supergiant',
+    tag: 'Stage 04 · High mass',
+    placeholder: 'A truly enormous, cool star — how does it differ from a red giant, and what is fusing in its core?',
+    variants: [
+      { render: imgRedSupergiant1, caption: 'Betelgeuse during the Great Dimming · ESO VLT/SPHERE, 2020' },
+      { render: imgRedSupergiant2, caption: 'Antares (artist’s impression) · ESO, 2017' }
+    ]
+  },
+  supernova: {
+    title: 'Supernova',
+    tag: 'Stage 05 · High mass',
+    placeholder: 'A colossal explosion — what is being released, and what is left behind in the centre?',
+    variants: [
+      { render: imgSupernova1, caption: 'SN 1994D, a Type Ia supernova in NGC 4526 · Hubble, 1994' },
+      { render: imgSupernova2, caption: 'Cassiopeia A supernova remnant · Hubble, 2006' }
+    ]
+  },
+  white_dwarf: {
+    title: 'White Dwarf',
+    tag: 'Stage 05 · Low mass',
+    placeholder: 'A small, dense, very hot remnant — what makes it shine if no fusion is happening?',
+    variants: [
+      { render: imgWhiteDwarf1, caption: 'White dwarfs in globular cluster M4 · Hubble, 2002' },
+      { render: imgWhiteDwarf2, caption: 'White dwarf + debris disc (artist’s impression) · Hubble, 2025' }
+    ]
+  },
+  black_dwarf: {
+    title: 'Black Dwarf',
+    tag: 'Stage 06 · Low mass',
+    placeholder: 'The final, cold remnant — why is it dark, and why have none ever been observed?',
+    variants: [
+      { render: imgBlackDwarf1, caption: 'Black dwarf - conceptual illustration (theoretical)' },
+      { render: imgBlackDwarf2, caption: 'Black dwarf - conceptual illustration (theoretical)' }
+    ]
+  },
+  neutron_star: {
+    title: 'Neutron Star',
+    tag: 'Outcome A · High mass',
+    placeholder: 'A small but unbelievably dense core — what is it made of, and what holds it together?',
+    variants: [
+      { render: imgNeutronStar1, caption: 'Vela Pulsar · Chandra X-ray, 2013' },
+      { render: imgNeutronStar2, caption: 'Pulsar wind (artist’s impression) · Hubble, 2018' }
+    ]
+  },
+  black_hole: {
+    title: 'Black Hole',
+    tag: 'Outcome B · High mass',
+    placeholder: 'Gravity has won — describe what happens to space and light at the event horizon…',
+    variants: [
+      { render: imgBlackHole1, caption: 'M87* · Event Horizon Telescope, 2019' },
+      { render: imgBlackHole2, caption: 'Sagittarius A* · Event Horizon Telescope, 2022' }
+    ]
+  }
+};
+
+/* ============================================================
+   TRANSITIONS — placeholders for the "why" between stages
+   ============================================================ */
+const TRANSITIONS = {
+  'nebula→protostar':           'Why does a nebula begin to form a protostar?',
+  'protostar→main_sequence':    'Why does a protostar become a main sequence star?',
+  'main_sequence→red_giant':    'Why does a low-mass main sequence star become a red giant?',
+  'main_sequence→red_supergiant':'Why does a high-mass main sequence star become a red supergiant?',
+  'red_giant→white_dwarf':      'Why does a red giant become a white dwarf? (Hint: what happens to its outer layers?)',
+  'white_dwarf→black_dwarf':    'Why does a white dwarf eventually become a black dwarf?',
+  'red_supergiant→supernova':   'Why does a red supergiant explode as a supernova?',
+  'supernova→neutron_star':     'Why does a supernova leave behind a neutron star? (Hint: how massive must it be?)',
+  'supernova→black_hole':       'Why does a supernova leave behind a black hole instead?'
+};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  selectedVariant: {} // stage_id -> variant index
+};
+Object.keys(STAGES).forEach(id => state.selectedVariant[id] = 0);
+
+/* ============================================================
+   RENDERING
+   ============================================================ */
+function renderStage(id) {
+  const s = STAGES[id];
+  const variantIdx = state.selectedVariant[id];
+  const stage = document.createElement('article');
+  stage.className = 'stage';
+  stage.dataset.stageId = id;
+  stage.innerHTML = `
+    <div class="stage-header">
+      <span class="stage-tag">${s.tag}</span>
+    </div>
+    <h2 class="stage-title">${s.title}</h2>
+    <div class="stage-image" data-image-slot>
+      ${s.variants[variantIdx].render()}
+    </div>
+    <div class="stage-image-caption" data-caption-slot>${s.variants[variantIdx].caption}</div>
+    <div class="image-picker" data-picker-for="${id}">
+      ${s.variants.map((v, i) => `
+        <button data-variant="${i}" class="${i === variantIdx ? 'selected' : ''}" aria-label="Choose image ${i+1}: ${v.caption.replace(/\"/g, '&quot;')}">
+          ${v.render()}
+        </button>
+      `).join('')}
+    </div>
+    <div class="stage-desc-label">What is happening at this stage?</div>
+    <div class="stage-desc" contenteditable="true" data-placeholder="${s.placeholder}"></div>
+  `;
+  // Image picker: swap the main image, its caption, and the selection ring.
+  stage.querySelectorAll('.image-picker button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.variant, 10);
+      state.selectedVariant[id] = idx;
+      stage.querySelector('[data-image-slot]').innerHTML = s.variants[idx].render();
+      stage.querySelector('[data-caption-slot]').textContent = s.variants[idx].caption;
+      stage.querySelectorAll('.image-picker button').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    });
+  });
+  return stage;
+}
+
+function renderTransition(fromId, toId, customPlaceholder = null) {
+  const key = `${fromId}→${toId}`;
+  const placeholder = customPlaceholder || TRANSITIONS[key] || `Why does the star move on?`;
+  const wrap = document.createElement('div');
+  wrap.className = 'transition';
+  wrap.innerHTML = `
+    <div class="transition-line"></div>
+    <div class="transition-text" contenteditable="true" data-placeholder="${placeholder}"></div>
+    <div class="transition-arrow">↓</div>
+  `;
+  return wrap;
+}
+
+/* ---- Common path ---- */
+function renderCommonPath() {
+  const container = document.getElementById('commonPath');
+  const ids = ['nebula', 'protostar', 'main_sequence'];
+  ids.forEach((id, i) => {
+    container.appendChild(renderStage(id));
+    if (i < ids.length - 1) {
+      container.appendChild(renderTransition(id, ids[i+1]));
+    }
+  });
+}
+
+/* ---- Branches ---- */
+function renderBranch(side) {
+  const branch = document.createElement('div');
+  branch.className = `branch branch-${side}`;
+  const header = document.createElement('div');
+  header.className = 'branch-header';
+
+  if (side === 'low') {
+    header.innerHTML = `
+      <div class="label">Pathway A</div>
+      <div class="text">Low &amp; medium mass</div>
+      <div class="submeta">stars about the size of our Sun</div>`;
+    branch.appendChild(header);
+    // entry transition (from main_sequence → red_giant)
+    branch.appendChild(renderTransition('main_sequence', 'red_giant'));
+    const ids = ['red_giant', 'white_dwarf', 'black_dwarf'];
+    ids.forEach((id, i) => {
+      branch.appendChild(renderStage(id));
+      if (i < ids.length - 1) branch.appendChild(renderTransition(id, ids[i+1]));
+    });
+  } else {
+    header.innerHTML = `
+      <div class="label">Pathway B</div>
+      <div class="text">High mass</div>
+      <div class="submeta">stars much more massive than our Sun</div>`;
+    branch.appendChild(header);
+    branch.appendChild(renderTransition('main_sequence', 'red_supergiant'));
+    branch.appendChild(renderStage('red_supergiant'));
+    branch.appendChild(renderTransition('red_supergiant', 'supernova'));
+    branch.appendChild(renderStage('supernova'));
+
+    // Outcomes split
+    const outcomesWrap = document.createElement('div');
+    outcomesWrap.className = 'outcomes-split';
+    const outcomesRow = document.createElement('div');
+    outcomesRow.className = 'outcomes-split-row';
+
+    ['neutron_star', 'black_hole'].forEach(id => {
+      const col = document.createElement('div');
+      col.className = 'outcome-col';
+      col.appendChild(renderTransition('supernova', id));
+      col.appendChild(renderStage(id));
+      outcomesRow.appendChild(col);
+    });
+    outcomesWrap.appendChild(outcomesRow);
+    branch.appendChild(outcomesWrap);
+  }
+  return branch;
+}
+
+function renderBranches() {
+  const container = document.getElementById('branches');
+  container.appendChild(renderBranch('low'));
+  container.appendChild(renderBranch('high'));
+}
+
+/* ============================================================
+   THEME SWITCHING
+   ============================================================ */
+function bindThemeSwitch() {
+  document.querySelectorAll('.theme-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const theme = btn.dataset.theme;
+      document.body.setAttribute('data-theme', theme);
+      document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+}
+
+/* ============================================================
+   STUDENT NAME
+   ============================================================ */
+function bindNameInput() {
+  const input = document.getElementById('studentName');
+  const author = document.getElementById('posterAuthor');
+  input.addEventListener('input', () => {
+    author.textContent = input.value.trim();
+  });
+}
+
+/* ============================================================
+   CONTENTEDITABLE CLEANUP
+   Browsers leave residual <br> after typing+deleting, which
+   breaks :empty placeholder rules. Strip them on input.
+   ============================================================ */
+function bindEditableCleanup() {
+  document.querySelectorAll('[contenteditable="true"]').forEach(el => {
+    el.addEventListener('input', () => {
+      const html = el.innerHTML;
+      if (html === '<br>' || html === '<div><br></div>' || html.trim() === '') {
+        el.innerHTML = '';
+      }
+    });
+    // Strip rich formatting on paste so styled text from external apps
+    // doesn't break the poster aesthetic.
+    el.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+      document.execCommand('insertText', false, text);
+    });
+  });
+}
+
+/* ============================================================
+   SINGLE-PAGE PRINT SIZING
+   Problem: a multi-page PDF imports into OneNote as multiple
+   floating images with gaps between them. Students want one
+   smooth diagram. Fix: before the print dialog opens, measure
+   the rendered poster and inject an @page rule whose physical
+   dimensions match it exactly, so the browser emits exactly
+   one tall page.
+   ============================================================ */
+const PX_PER_MM = 96 / 25.4;   // CSS assumes 96dpi
+function sizePrintPageToContent() {
+  const poster = document.getElementById('poster');
+  if (!poster) return;
+  // Apply a body class that mirrors the print layout (pinned width,
+  // two-column branches) so the measured height matches what the PDF
+  // will actually produce - regardless of screen width right now.
+  // Using a class rather than inline styles lets the !important rules in
+  // `body.measuring-for-print ...` beat the responsive media query.
+  const body = document.body;
+  body.classList.add('measuring-for-print');
+  void poster.offsetHeight;  // force synchronous reflow
+  const rect = poster.getBoundingClientRect();
+  body.classList.remove('measuring-for-print');
+  // +6mm buffer so sub-pixel rounding never spills to a 2nd page.
+  const widthMm  = Math.ceil(rect.width  / PX_PER_MM);
+  const heightMm = Math.ceil(rect.height / PX_PER_MM) + 6;
+  let style = document.getElementById('dynamic-page-size');
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'dynamic-page-size';
+    style.media = 'print';
+    document.head.appendChild(style);
+  }
+  // margin: 0 on the @page so the poster fills the page edge-to-edge;
+  // internal whitespace is controlled by the poster's own padding.
+  style.textContent = `@page { size: ${widthMm}mm ${heightMm}mm; margin: 0; }`;
+}
+// Ctrl+P / browser menu print paths still get the dynamic sizing.
+window.addEventListener('beforeprint', sizePrintPageToContent);
+
+function bindPrintButton() {
+  const btn = document.getElementById('printBtn');
+  if (!btn) return;
+  // Synchronous handler: iOS Safari only honours window.print() when it's
+  // called from within an active user gesture. Awaiting image loads or
+  // using setTimeout/requestAnimationFrame breaks that user-activation
+  // chain on iOS. Images are loaded eagerly (no loading="lazy"), so by
+  // the time the student is looking at the page, measurement is accurate.
+  btn.addEventListener('click', () => {
+    sizePrintPageToContent();
+    window.print();
+  });
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  renderCommonPath();
+  renderBranches();
+  bindThemeSwitch();
+  bindNameInput();
+  bindEditableCleanup();
+  bindPrintButton();
+});
+</script>
+
+</body>
+</html>
